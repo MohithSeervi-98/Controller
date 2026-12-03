@@ -22,7 +22,7 @@ HOST = "0.0.0.0"
 HTTP_PORT = 8443
 WS_PORT = 8765
 
-TOKEN = "CHANGE_THIS_TO_YOUR_OWN_TOKEN"
+TOKEN = "my-racing-2026-secret"
 
 BASE_DIR = Path(__file__).resolve().parent
 
