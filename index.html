@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Racing Controller</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #090d12;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.controller {
+  height: 100dvh;
+  width: 100vw;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+}
+
+.control {
+  border: 2px solid #293442;
+  border-radius: 20px;
+  background: #151d27;
+  color: white;
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: bold;
+  touch-action: none;
+}
+
+.control:active {
+  background: #263b50;
+}
+
+#down { grid-column: 1; grid-row: 1; }
+#up { grid-column: 3; grid-row: 1; }
+#brake { grid-column: 1; grid-row: 2; }
+#gas { grid-column: 3; grid-row: 2; }
+
+.center {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  text-align: center;
+}
+
+#status {
+  font-size: 12px;
+  color: orange;
+  letter-spacing: 1px;
+}
+
+#steer {
+  font-size: 34px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  width: 90%;
+  height: 12px;
+  background: #293442;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+#indicator {
+  height: 100%;
+  width: 50%;
+  background: #39d98a;
+  border-radius: 20px;
+}
+
+#calibrate,
+#modeSwitch {
+  background: #263b50;
+  color: white;
+  border: 1px solid #53687d;
+  border-radius: 12px;
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: bold;
+  touch-action: manipulation;
+}
+
+#modeSwitch {
+  background: #174b39;
+  border-color: #39d98a;
+  width: 100%;
+}
+
+#sensor {
+  color: #39d98a;
+  font-size: 12px;
+  font-family: monospace;
+}
+
+#help {
+  max-width: 280px;
+  color: #91a0b2;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* BUTTON STEERING HUD */
+
+#buttonPanel {
+  display: none;
+  width: 100%;
+  gap: 10px;
+  justify-content: center;
+}
+
+.steerButton {
+  width: 50%;
+  min-height: 110px;
+  border: 2px solid #43566a;
+  border-radius: 18px;
+  background: #172536;
+  color: white;
+  font-size: 32px;
+  font-weight: bold;
+  touch-action: none;
+  transition: background 0.08s, border-color 0.08s;
+}
+
+.steerButton:active,
+.steerButton.active {
+  background: #236044;
+  border-color: #39d98a;
+}
+
+/* PORTRAIT LAYOUT */
+
+@media (orientation: portrait) {
+
+  .controller {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 0.7fr 0.8fr 1fr;
+  }
+
+  #down { grid-column: 1; grid-row: 1; }
+  #up { grid-column: 2; grid-row: 1; }
+  #brake { grid-column: 1; grid-row: 3; }
+  #gas { grid-column: 2; grid-row: 3; }
+
+  .center {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .steerButton {
+    min-height: 75px;
+  }
+}
+
+/*
+  BUTTON MODE ONLY
+  The wrappers use display:contents outside button mode, so the original
+  gyro-mode grid and pedal positions remain unchanged.
+*/
+
+#buttonHud,
+#pedalHud {
+  display: contents;
+}
+
+.controller.button-mode {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(150px, 0.55fr);
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+
+.controller.button-mode #down {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.controller.button-mode #up {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.controller.button-mode .center {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.controller.button-mode #modeSwitch {
+  width: 100%;
+  max-width: 230px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.controller.button-mode #gyroPanel {
+  display: none !important;
+}
+
+.controller.button-mode #buttonHud {
+  grid-column: 1 / 4;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.48fr);
+  gap: 14px;
+  min-height: 0;
+}
+
+.controller.button-mode #buttonPanel {
+  display: flex !important;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 15px;
+  padding-left: 10px;
+}
+
+.controller.button-mode .steerButton {
+  flex: 0 1 auto;
+  width: clamp(65px, 19vw, 130px);
+  height: auto;
+  max-width: 48%;
+  max-height: 90%;
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: clamp(20px, 3vw, 34px);
+}
+
+.controller.button-mode #pedalHud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+  padding-right: 30px;
+}
+
+.controller.button-mode #brake,
+.controller.button-mode #gas {
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  border-radius: 18px;
+  font-size: 17px;
+  overflow: hidden;
+}
+
+.controller.button-mode #brake {
+  border-color: #9d4545;
+  background: #542323;
+}
+
+.controller.button-mode #gas {
+  border-color: #32865d;
+  background: #174b35;
+}
+
+.controller.button-mode #brake span,
+.controller.button-mode #gas span {
+  display: inline-block;
+  white-space: nowrap;
+  transform: rotate(-90deg);
+}
+
+/* PORTRAIT BUTTON MODE */
+
+@media (orientation: portrait) {
+
+  .controller.button-mode {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, 0.55fr);
+    grid-template-rows: 54px minmax(0, 1fr);
+  }
+
+  .controller.button-mode #down {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .controller.button-mode #up {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .controller.button-mode .center {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .controller.button-mode #buttonHud {
+    grid-column: 1 / 4;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.48fr);
+    gap: 8px;
+  }
+
+  .controller.button-mode #buttonPanel {
+    gap: 8px;
+  }
+
+  .controller.button-mode .steerButton {
+    width: clamp(76px, 25vw, 170px);
+    max-width: 48%;
+    max-height: 90%;
+    min-height: 0;
+    font-size: clamp(17px, 4vw, 26px);
+    border-radius: 50%;
+  }
+
+  .controller.button-mode #pedalHud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .controller.button-mode #brake,
+  .controller.button-mode #gas {
+    font-size: 12px;
+    border-radius: 13px;
+  }
+
+  .controller.button-mode #modeSwitch {
+    padding: 8px 5px;
+    font-size: 10px;
+  }
+
+  .controller.button-mode #status {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="controller">
+
+  <button class="control" id="down">GEAR −</button>
+  <button class="control" id="up">GEAR +</button>
+
+  <div class="center">
+
+    <div id="status">CONNECTING...</div>
+
+    <button id="modeSwitch">SWITCH TO BUTTONS</button>
+
+    <!-- GYROSCOPE HUD -->
+
+    <div id="gyroPanel">
+
+      <div style="text-align:center">
+        GYROSCOPE STEERING
+      </div>
+
+      <div id="steer">0°</div>
+
+      <div class="track">
+        <div id="indicator"></div>
+      </div>
+
+      <button id="calibrate">
+        CALIBRATE CENTER
+      </button>
+
+      <div id="sensor">SENSOR: WAITING</div>
+
+      <div id="help">
+        Hold your phone straight and calibrate before driving.
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- BUTTON MODE LAYOUT -->
+
+  <div id="buttonHud">
+
+    <div id="buttonPanel">
+
+      <button class="steerButton" id="leftButton">
+        ◀ LEFT
+      </button>
+
+      <button class="steerButton" id="rightButton">
+        RIGHT ▶
+      </button>
+
+    </div>
+
+    <div id="pedalHud">
+      <button class="control" id="brake"><span>BRAKE</span></button>
+      <button class="control" id="gas"><span>THROTTLE</span></button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+const TOKEN = "CHANGE_THIS_TO_YOUR_OWN_TOKEN";
+
+const STEER_RANGE = 55;
+const STEER_DIRECTION = 1;
+
+const CALIBRATION_MS = 1400;
+const CALIBRATION_MAX_SPREAD = 5;
+
+const OUTPUT_RESPONSE_MS = 22;
+const MAX_EVENT_GAP_MS = 250;
+
+
+// ==========================================
+// STATE
+// ==========================================
+
+let ws = null;
+let reconnectTimer = null;
+
+let gyroStarted = false;
+let calibrationActive = false;
+let calibrationSamples = [];
+
+let calibrated = false;
+let neutralGamma = 0;
+
+let lastGamma = null;
+let lastSensorTime = 0;
+
+let virtualAngle = 0;
+
+let smoothedValue = 0;
+let targetValue = 0;
+
+let lastFrameTime = null;
+let lastOutputSent = null;
+
+let steeringMode = "gyro";
+
+// Track active steering-button pointers and held keyboard directions.
+const buttonPointers = new Map();
+const heldSteeringKeys = new Set();
+
+
+// ==========================================
+// STATUS
+// ==========================================
+
+function setStatus(message, color = "orange") {
+
+  $("status").textContent = message;
+  $("status").style.color = color;
+
+}
+
+
+// ==========================================
+// WEBSOCKET
+// ==========================================
+
+function connect() {
+
+  if (
+    ws &&
+    (
+      ws.readyState === WebSocket.OPEN ||
+      ws.readyState === WebSocket.CONNECTING
+    )
+  ) return;
+
+  ws = new WebSocket(
+    `wss://${location.hostname}:8765`
+  );
+
+  ws.onopen = () => {
+
+    ws.send(JSON.stringify({
+      token: TOKEN
+    }));
+
+    setStatus("CONNECTED", "#39d98a");
+
+  };
+
+  ws.onclose = () => {
+
+    setStatus("DISCONNECTED // RECONNECTING");
+
+    clearTimeout(reconnectTimer);
+
+    reconnectTimer = setTimeout(connect, 1200);
+
+  };
+
+  ws.onerror = () => {
+
+    setStatus("CONNECTION ERROR");
+
+  };
+
+}
+
+connect();
+
+
+// ==========================================
+// SEND
+// ==========================================
+
+function send(data) {
+
+  if (
+    ws &&
+    ws.readyState === WebSocket.OPEN
+  ) {
+
+    ws.send(JSON.stringify(data));
+
+  }
+
+}
+
+
+// ==========================================
+// HEARTBEAT
+// ==========================================
+
+setInterval(() => {
+
+  send({
+    type: "heartbeat"
+  });
+
+}, 100);
+
+
+// ==========================================
+// PEDALS
+// ==========================================
+
+function pedal(buttonId, name) {
+
+  const el = $(buttonId);
+
+  let activePointer = null;
+
+  el.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    activePointer = e.pointerId;
+
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch (_) {}
+
+    send({
+      type: "pedal",
+      name,
+      down: true
+    });
+
+  });
+
+  const release = e => {
+
+    if (
+      activePointer !== null &&
+      e.pointerId !== activePointer
+    ) return;
+
+    activePointer = null;
+
+    send({
+      type: "pedal",
+      name,
+      down: false
+    });
+
+  };
+
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  el.addEventListener("lostpointercapture", release);
+
+}
+
+pedal("gas", "throttle");
+pedal("brake", "brake");
+
+
+// ==========================================
+// GEARS
+// ==========================================
+
+$("up").addEventListener("click", () => {
+
+  send({
+    type: "gear",
+    name: "up"
+  });
+
+});
+
+$("down").addEventListener("click", () => {
+
+  send({
+    type: "gear",
+    name: "down"
+  });
+
+});
+
+
+// ==========================================
+// STEERING RESET
+// ==========================================
+
+function resetSteering() {
+
+  virtualAngle = 0;
+
+  targetValue = 0;
+  smoothedValue = 0;
+
+  lastGamma = null;
+  lastSensorTime = 0;
+
+  lastOutputSent = null;
+
+  $("steer").textContent = "0°";
+  $("indicator").style.width = "50%";
+
+  send({
+    type: "steer",
+    value: 0
+  });
+
+  send({
+    type: "center"
+  });
+
+}
+
+
+// ==========================================
+// BUTTON-MODE KEYBOARD STEERING
+// ==========================================
+
+function releaseSteeringKeys() {
+
+  for (const name of heldSteeringKeys) {
+
+    send({
+      type: "key",
+      name,
+      down: false
+    });
+
+  }
+
+  heldSteeringKeys.clear();
+
+}
+
+
+// ==========================================
+// MODE SWITCH
+// ==========================================
+
+function updateModeHUD() {
+
+  const gyroMode = steeringMode === "gyro";
+
+  document.querySelector(".controller").classList.toggle(
+    "button-mode",
+    !gyroMode
+  );
+
+  $("gyroPanel").style.display =
+    gyroMode ? "block" : "none";
+
+  $("buttonPanel").style.display =
+    gyroMode ? "none" : "flex";
+
+  $("modeSwitch").textContent =
+    gyroMode
+      ? "SWITCH TO BUTTONS"
+      : "SWITCH TO GYRO";
+
+  if (gyroMode) {
+
+    if (calibrated) {
+
+      setStatus("GYRO MODE ACTIVE", "#39d98a");
+
+    } else {
+
+      setStatus("GYRO MODE // CALIBRATION REQUIRED");
+
+    }
+
+  } else {
+
+    setStatus("BUTTON STEERING ACTIVE", "#39d98a");
+
+  }
+
+}
+
+
+function switchMode() {
+
+  // Release A/D before changing steering modes.
+  releaseSteeringKeys();
+  buttonPointers.clear();
+
+  $("leftButton").classList.remove("active");
+  $("rightButton").classList.remove("active");
+
+  // Cancel any incomplete calibration.
+  if (calibrationActive) {
+
+    calibrationActive = false;
+    calibrationSamples = [];
+
+  }
+
+  // Reset steering output when changing input source.
+  targetValue = 0;
+  smoothedValue = 0;
+
+  send({
+    type: "steer",
+    value: 0
+  });
+
+  send({
+    type: "center"
+  });
+
+  if (steeringMode === "gyro") {
+
+    steeringMode = "buttons";
+
+  } else {
+
+    steeringMode = "gyro";
+
+    // Establish a fresh sensor baseline when returning to gyro.
+    lastGamma = null;
+    lastSensorTime = 0;
+
+  }
+
+  updateModeHUD();
+
+}
+
+$("modeSwitch").addEventListener(
+  "click",
+  switchMode
+);
+
+
+// ==========================================
+// BUTTON STEERING: A / D KEY EVENTS
+// ==========================================
+
+function updateButtonVisuals() {
+
+  const directions = [...buttonPointers.values()];
+
+  $("leftButton").classList.toggle(
+    "active",
+    directions.includes("left")
+  );
+
+  $("rightButton").classList.toggle(
+    "active",
+    directions.includes("right")
+  );
+
+}
+
+
+function setupSteeringButton(id, direction) {
+
+  const el = $(id);
+
+  el.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    if (steeringMode !== "buttons") return;
+
+    if (buttonPointers.has(e.pointerId)) return;
+
+    buttonPointers.set(
+      e.pointerId,
+      direction
+    );
+
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch (_) {}
+
+    // Send key-down once for this direction.
+    if (!heldSteeringKeys.has(direction)) {
+
+      heldSteeringKeys.add(direction);
+
+      send({
+        type: "key",
+        name: direction,
+        down: true
+      });
+
+    }
+
+    updateButtonVisuals();
+
+  });
+
+
+  const release = e => {
+
+    if (!buttonPointers.has(e.pointerId)) return;
+
+    const releasedDirection = buttonPointers.get(e.pointerId);
+
+    buttonPointers.delete(e.pointerId);
+
+    // Only release the key when no pointer still holds that direction.
+    const stillHeld = [...buttonPointers.values()].includes(
+      releasedDirection
+    );
+
+    if (!stillHeld && heldSteeringKeys.has(releasedDirection)) {
+
+      heldSteeringKeys.delete(releasedDirection);
+
+      send({
+        type: "key",
+        name: releasedDirection,
+        down: false
+      });
+
+    }
+
+    updateButtonVisuals();
+
+  };
+
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  el.addEventListener("lostpointercapture", release);
+
+}
+
+setupSteeringButton("leftButton", "left");
+setupSteeringButton("rightButton", "right");
+
+
+// ==========================================
+// MEDIAN
+// ==========================================
+
+function median(values) {
+
+  const sorted = [...values].sort((a, b) => a - b);
+
+  const n = sorted.length;
+  const m = Math.floor(n / 2);
+
+  return n % 2
+    ? sorted[m]
+    : (sorted[m - 1] + sorted[m]) / 2;
+
+}
+
+
+// ==========================================
+// CALIBRATION
+// ==========================================
+
+function finishCalibration(isAutomatic) {
+
+  if (calibrationSamples.length < 12) {
+
+    calibrationActive = false;
+
+    setStatus("NOT ENOUGH SENSOR DATA");
+
+    return;
+
+  }
+
+  const spread =
+    Math.max(...calibrationSamples) -
+    Math.min(...calibrationSamples);
+
+  if (spread > CALIBRATION_MAX_SPREAD) {
+
+    calibrationActive = false;
+    calibrated = false;
+
+    setStatus("PHONE MOVED // TRY AGAIN");
+
+    return;
+
+  }
+
+  neutralGamma = median(calibrationSamples);
+
+  calibrationSamples = [];
+
+  calibrationActive = false;
+  calibrated = true;
+
+  resetSteering();
+
+  lastGamma = neutralGamma;
+  lastSensorTime = performance.now();
+
+  $("sensor").textContent =
+    `BETA CENTER: ${neutralGamma.toFixed(1)}°`;
+
+  setStatus(
+    isAutomatic
+      ? "AUTO-CALIBRATED // READY"
+      : "CALIBRATED // READY",
+    "#39d98a"
+  );
+
+}
+
+
+function beginCalibration(isAutomatic = false) {
+
+  if (
+    !gyroStarted ||
+    calibrationActive ||
+    steeringMode !== "gyro"
+  ) return;
+
+  calibrationActive = true;
+  calibrationSamples = [];
+
+  calibrated = false;
+
+  lastGamma = null;
+
+  setStatus("HOLD PHONE STILL // CALIBRATING");
+
+  const startedAt = performance.now();
+
+  const collect = () => {
+
+    if (!calibrationActive) return;
+
+    if (
+      performance.now() - startedAt <
+      CALIBRATION_MS
+    ) {
+
+      requestAnimationFrame(collect);
+
+      return;
+
+    }
+
+    finishCalibration(isAutomatic);
+
+  };
+
+  requestAnimationFrame(collect);
+
+}
+
+
+// ==========================================
+// ANGLE WRAPPING
+// ==========================================
+
+function wrapDelta(delta) {
+
+  return (
+    ((delta + 180) % 360 + 360) % 360
+  ) - 180;
+
+}
+
+
+// ==========================================
+// GYROSCOPE INPUT
+// ==========================================
+
+function handleOrientation(event) {
+
+  if (steeringMode !== "gyro") return;
+
+  const gamma = event.beta;
+
+if (
+  typeof gamma !== "number" ||
+  !Number.isFinite(gamma)
+) return;
+
+  $("sensor").textContent =
+    `BETA: ${gamma.toFixed(1)}°`;
+
+  if (calibrationActive) {
+
+    calibrationSamples.push(gamma);
+
+    return;
+
+  }
+
+  if (!calibrated) return;
+
+  const now = performance.now();
+
+  if (lastGamma === null) {
+
+    lastGamma = gamma;
+    lastSensorTime = now;
+
+    return;
+
+  }
+
+  const gap = now - lastSensorTime;
+
+  const delta = wrapDelta(
+    gamma - lastGamma
+  );
+
+  lastGamma = gamma;
+  lastSensorTime = now;
+
+  if (gap > MAX_EVENT_GAP_MS) return;
+
+  virtualAngle += delta * STEER_DIRECTION;
+
+  if (Math.abs(virtualAngle) > 100000) {
+
+    virtualAngle =
+      Math.sign(virtualAngle) * 100000;
+
+  }
+
+  const visibleAngle = Math.max(
+    -STEER_RANGE,
+    Math.min(STEER_RANGE, virtualAngle)
+  );
+
+  targetValue = visibleAngle / STEER_RANGE;
+
+}
+
+
+// ==========================================
+// START GYROSCOPE
+// ==========================================
+
+async function startGyro() {
+
+  if (gyroStarted) return true;
+
+  if (
+    typeof DeviceOrientationEvent === "undefined"
+  ) {
+
+    setStatus("DEVICE ORIENTATION NOT AVAILABLE");
+
+    return false;
+
+  }
+
+  try {
+
+    if (
+      typeof DeviceOrientationEvent.requestPermission ===
+      "function"
+    ) {
+
+      const permission =
+        await DeviceOrientationEvent.requestPermission();
+
+      if (permission !== "granted") {
+
+        setStatus("SENSOR PERMISSION DENIED");
+
+        return false;
+
+      }
+
+    }
+
+    window.addEventListener(
+      "deviceorientation",
+      handleOrientation,
+      true
+    );
+
+    gyroStarted = true;
+
+    setStatus("SENSOR ACTIVE");
+
+    beginCalibration(true);
+
+    return true;
+
+  } catch (error) {
+
+    setStatus(
+      `SENSOR ERROR: ${error.message}`
+    );
+
+    return false;
+
+  }
+
+}
+
+
+// ==========================================
+// SMOOTH STEERING
+// ==========================================
+
+function smoothSteering(timestamp) {
+
+  if (lastFrameTime === null) {
+
+    lastFrameTime = timestamp;
+
+  }
+
+  const dt = Math.min(
+    (timestamp - lastFrameTime) / 1000,
+    0.05
+  );
+
+  lastFrameTime = timestamp;
+
+  const factor =
+    1 - Math.exp(
+      -(dt * 1000) / OUTPUT_RESPONSE_MS
+    );
+
+  smoothedValue +=
+    (targetValue - smoothedValue) * factor;
+
+  if (
+    Math.abs(smoothedValue) < 0.0005 &&
+    targetValue === 0
+  ) {
+
+    smoothedValue = 0;
+
+  }
+
+  const displayed = Math.round(
+    Math.max(-1, Math.min(1, smoothedValue)) *
+    STEER_RANGE
+  );
+
+  $("steer").textContent =
+    `${displayed}°`;
+
+  $("indicator").style.width =
+    `${50 + smoothedValue * 50}%`;
+
+  if (
+    lastOutputSent === null ||
+    Math.abs(smoothedValue - lastOutputSent) > 0.0005
+  ) {
+
+    send({
+      type: "steer",
+      value: Math.max(
+        -1,
+        Math.min(1, smoothedValue)
+      )
+    });
+
+    lastOutputSent = smoothedValue;
+
+  }
+
+  requestAnimationFrame(smoothSteering);
+
+}
+
+
+// ==========================================
+// CALIBRATION BUTTON
+// ==========================================
+
+$("calibrate").addEventListener(
+  "click",
+  async () => {
+
+    if (steeringMode !== "gyro") return;
+
+    if (await startGyro()) {
+
+      beginCalibration(false);
+
+    }
+
+  }
+);
+
+
+// ==========================================
+// VISIBILITY SAFETY
+// ==========================================
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+
+    if (document.hidden) {
+
+      releaseSteeringKeys();
+      buttonPointers.clear();
+
+      $("leftButton").classList.remove("active");
+      $("rightButton").classList.remove("active");
+
+      targetValue = 0;
+
+      send({
+        type: "pedal",
+        name: "throttle",
+        down: false
+      });
+
+      send({
+        type: "pedal",
+        name: "brake",
+        down: false
+      });
+
+      send({
+        type: "steer",
+        value: 0
+      });
+
+    }
+
+  }
+);
+
+
+// ==========================================
+// INITIALIZE
+// ==========================================
+
+updateModeHUD();
+
+setStatus("TAP CALIBRATE TO START");
+
+requestAnimationFrame(smoothSteering);
+
+</script>
+
+</body>
+</html>
